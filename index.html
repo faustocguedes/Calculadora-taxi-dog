@@ -51,6 +51,11 @@ button.alt[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 .cap{font-weight:700;margin:0 0 12px}
 .total ul{margin:0 0 14px;padding:12px 12px 12px 30px;font-size:15px;background:#FBF4E6;border-radius:14px}
 .total button{background:var(--deep);border-color:var(--deep);color:#F6E9D0;width:100%}
+.cli{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.cli input{background:#FBF4E6;color:#0E3F3D;border-color:#e3b07f}
+.total button+button{margin-top:8px}
+.total button.ghost{background:transparent;color:var(--deep)}
+#doc{position:fixed;left:-10000px;top:0}
 #msg{font-size:13px;margin:8px 0 0;min-height:1em;font-weight:600}
 .note{font-size:12px;color:var(--soft);margin:0}
 @media (prefers-reduced-motion:no-preference){a.btn,button{transition:transform .1s}a.btn:active,button:active{transform:scale(.97)}}
@@ -110,7 +115,9 @@ button.alt[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 <div class="big" id="tot">R$ 0</div>
 <p class="cap" id="cap">Digite o endereço e a distância.</p>
 <ul id="det" hidden></ul>
-<button type="button" id="copy">Copiar orçamento para o WhatsApp</button>
+<div class="cli"><div><label for="cliente">Nome do cliente</label><input id="cliente" autocomplete="off" placeholder="Opcional"></div><div><label for="pet">Nome do pet</label><input id="pet" autocomplete="off" placeholder="Opcional"></div></div>
+<button type="button" id="pdf">Gerar proposta em PDF</button>
+<button type="button" id="copy" class="ghost">Copiar texto para o WhatsApp</button>
 <p id="msg"></p>
 </section>
 <p class="note">Valores da creche conforme a Tabela de Valores Bola Laranja. Táxi: R$ 15 por trecho até 3 km e R$ 17,50 por trecho de 3 a 6 km (R$ 35 ida e volta).</p>
@@ -152,6 +159,7 @@ function links(){
 function status(t){$('stat').hidden=!t;$('stat').textContent=t||''}
 function faixa(km){if(!(km>0))return -1;if(km<=3)return 0;if(km<=6)return 1;return 2}
 function pressed(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]==String(val))))}
+let Q={ok:false};
 function calc(){
   pressed('#modo button','m',modo);pressed('#plans button','p',plano);pressed('#traj button','tr',tr);
   $('planBox').hidden=modo!=='creche';
@@ -160,14 +168,15 @@ function calc(){
   document.querySelectorAll('#tab div').forEach(d=>d.classList.toggle('on',+d.dataset.t===f));
   const det=$('det');det.replaceChildren();
   const li=t=>{const e=document.createElement('li');e.textContent=t;det.append(e)};
-  det.hidden=f<0;
+  det.hidden=f<0;Q={ok:false,km,f};
   if(f<0){$('tot').textContent='R$ 0';$('cap').textContent='Digite o endereço e a distância.';return}
-  if(f===2){$('tot').textContent='Sob consulta';$('cap').textContent=kmf(km)+' passa da faixa de 6 km';li('Combine o valor do trecho com o cliente.');return}
+  if(f===2){$('tot').textContent='Sob consulta';$('cap').textContent=kmf(km)+' passa da faixa de 6 km';li('Combine o valor do trecho com o cliente.');Q={ok:true,consulta:true,km};return}
   const preco=f===0?15:17.5, porDia=preco*tr, trTxt=tr===2?'ida e volta':'só ida';
   li('Distância: '+kmf(km)+' (faixa '+(f===0?'até 3 km':'de 3 a 6 km')+')');
   li('Por dia: '+tr+' × '+brl(preco)+' = '+brl(porDia)+' ('+trTxt+')');
+  Q={ok:true,km,f,preco,tr,trTxt,porDia,modo};
   if(modo==='creche'){
-    const p=PLANS.find(x=>x.n===plano), mes=porDia*p.dias;
+    const p=PLANS.find(x=>x.n===plano), mes=porDia*p.dias;Object.assign(Q,{p,mes});
     $('tot').textContent=brl(mes);
     $('cap').textContent='por mês · '+p.nome+' · '+trTxt;
     li('No mês: '+p.dias+' dias × '+brl(porDia)+' = '+brl(mes));
@@ -239,6 +248,92 @@ $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(t);$('msg').textContent='Orçamento copiado. É só colar no WhatsApp.'}
   catch(e){$('msg').textContent='Não deu para copiar aqui. Selecione o texto e copie à mão.'}
 });
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function libs(){
+  if(!window.html2canvas)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+}
+function propostaHTML(){
+  const hoje=new Date(),data=hoje.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  const cli=$('cliente').value.trim(),pet=$('pet').value.trim(),end=$('full').textContent||fullAddr();
+  const row=(a,b,strong)=>`<tr${strong?' class="s"':''}><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+  let rows='',hero='',heroCap='',extra='';
+  if(Q.consulta){
+    hero='Sob consulta';heroCap='Endereço a '+kmf(Q.km)+' da Bola Laranja, acima da faixa de 6 km';
+    rows=row('Distância de carro',kmf(Q.km))+row('Valor por trecho','a combinar');
+  }else{
+    const faixaTxt=Q.f===0?'até 3 km':'de 3 a 6 km';
+    rows=row('Distância de carro (ida)',kmf(Q.km))+row('Faixa',faixaTxt+' · '+brl(Q.preco)+' por trecho')+row('Trajeto por dia',Q.trTxt+' · '+Q.tr+(Q.tr>1?' trechos':' trecho'))+row('Táxi por dia',brl(Q.porDia));
+    if(Q.modo==='creche'){
+      hero=brl(Q.mes);heroCap='de táxi por mês · '+Q.p.nome;
+      rows+=row('Dias no mês',Q.p.dias+' créditos do plano')+row('Táxi no mês',brl(Q.mes),1);
+      extra=`<div class="sum"><div><small>Plano ${esc(Q.p.nome)}</small><b>${esc(brl(Q.p.preco))}</b></div><i>+</i><div><small>Táxi Dog no mês</small><b>${esc(brl(Q.mes))}</b></div><i>=</i><div class="t"><small>Total mensal</small><b>${esc(brl(Q.p.preco+Q.mes))}</b></div></div>`;
+    }else{
+      hero=brl(Q.porDia);heroCap='de táxi · 1 dia · '+Q.trTxt;
+      extra=`<div class="sum"><div><small>Diária avulsa</small><b>${esc(brl(DIARIA))}</b></div><i>+</i><div><small>Táxi Dog</small><b>${esc(brl(Q.porDia))}</b></div><i>=</i><div class="t"><small>Total do dia</small><b>${esc(brl(DIARIA+Q.porDia))}</b></div></div>`;
+    }
+  }
+  return `<div class="pg">
+<div class="hd"><img class="lg" src="logo1.svg" alt=""><div class="hr"><small>Proposta</small><h3>Táxi Dog</h3><span>${esc(data)}</span></div></div>
+<div class="ph"><img src="van.jpg" alt=""><div class="tag">Busca e entrega do seu pet com segurança e carinho</div></div>
+<div class="bd">
+<div class="to"><div><small>Para</small><b>${esc(cli||'Cliente Bola Laranja')}</b></div><div><small>Pet</small><b>${esc(pet||'—')}</b></div></div>
+<div class="ad"><small>Endereço de busca e entrega</small><b>${esc(end)}</b></div>
+<div class="hero"><b>${esc(hero)}</b><span>${esc(heroCap)}</span></div>
+<table>${rows}</table>
+${extra}
+<div class="tb"><div><small>até 3 km</small><b>R$ 15</b><small>por trecho</small></div><div><small>3 a 6 km</small><b>R$ 17,50</b><small>por trecho</small></div><div><small>acima de 6 km</small><b>Consulta</b><small>valor a combinar</small></div></div>
+<p class="ob">Cada trecho é um percurso entre a Bola Laranja e o endereço do cliente. Distância calculada pela rota de carro a partir da R. Simões Pinto, 259. Entrada na creche das 7h30 às 9h30, de segunda a sexta.</p>
+</div>
+<div class="ft"><span>R. Simões Pinto, 259 · Campo Belo · São Paulo</span><span>(11) 91750-3718</span><span>@bolalaranjapet</span></div>
+</div>`;
+}
+const DOCCSS=`.pg{width:794px;height:1123px;background:#FBF4E6;color:#0E3F3D;font-family:Montserrat,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.pg small{display:block;font-size:12px;font-weight:600;color:#3d5f5d}
+.hd{background:#007A76;color:#F6E9D0;display:flex;justify-content:space-between;align-items:center;padding:28px 44px}
+.lg{width:150px}.hr{text-align:right}.hr small{color:#F6E9D0;font-size:15px;font-weight:700;letter-spacing:4px;text-transform:uppercase}
+.hr h3{margin:0;font-size:54px;line-height:1;font-weight:900;font-style:italic;color:#EE903F}.hr span{font-size:14px;font-weight:600}
+.ph{position:relative;height:210px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover;object-position:center 55%}
+.tag{position:absolute;left:0;bottom:0;background:#EE903F;color:#0E3F3D;font-weight:800;font-size:16px;padding:10px 44px 10px 44px;border-top-right-radius:22px}
+.bd{flex:1;padding:24px 44px 10px}
+.to{display:grid;grid-template-columns:2fr 1fr;gap:14px}.to b,.ad b{font-size:19px;font-weight:800}
+.ad{margin:14px 0 18px;padding:12px 16px;background:#fff;border:2px solid #007A76;border-radius:16px}
+.hero{background:#007A76;color:#fff;border-radius:22px;padding:18px 24px;display:flex;align-items:baseline;gap:16px}
+.hero b{font-size:60px;font-weight:900;line-height:1;letter-spacing:-1px}.hero span{font-size:17px;font-weight:700;color:#F6E9D0}
+table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:15px}
+td{padding:9px 4px;border-bottom:1px solid #e3d6bb}td+td{text-align:right;font-weight:700}tr.s td{font-weight:900;color:#007A76;font-size:17px}
+.sum{display:flex;align-items:center;gap:10px;margin:14px 0}.sum div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;border:2px solid #e3d6bb}
+.sum b{font-size:24px;font-weight:900}.sum i{font-style:normal;font-size:28px;font-weight:900;color:#EE903F}
+.sum .t{background:#EE903F;border-color:#EE903F}.sum .t small{color:#0E3F3D}
+.tb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}.tb div{border:2px dashed #007A76;border-radius:14px;padding:8px;text-align:center}
+.tb b{display:block;font-size:20px;font-weight:900;color:#007A76}
+.ob{font-size:12px;color:#3d5f5d;margin:12px 0 0;line-height:1.45}
+.ft{background:#0E3F3D;color:#F6E9D0;display:flex;justify-content:space-between;padding:18px 44px;font-size:14px;font-weight:700}`;
+async function gerarPdf(){
+  if(!Q.ok){$('msg').textContent='Preencha o endereço e a distância antes de gerar a proposta.';return}
+  const b=$('pdf');b.disabled=true;$('msg').textContent='Gerando o PDF…';
+  try{
+    await libs();
+    let box=$('doc');if(!box){box=document.createElement('div');box.id='doc';document.body.append(box);const st=document.createElement('style');st.textContent=DOCCSS;document.head.append(st)}
+    box.innerHTML=propostaHTML();
+    await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const cv=await html2canvas(box.firstElementChild,{scale:2,backgroundColor:'#FBF4E6',useCORS:true});
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});
+    pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    const nome='Proposta Taxi Dog Bola Laranja'+($('pet').value.trim()?' - '+$('pet').value.trim().replace(/[\\/:*?"<>|]/g,''):'')+'.pdf';
+    const blob=pdf.output('blob'),file=new File([blob],nome,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+      try{await navigator.share({files:[file],title:'Proposta Táxi Dog'});$('msg').textContent='Proposta pronta.';return}catch(e){if(e.name==='AbortError'){$('msg').textContent='';return}}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    $('msg').textContent='PDF baixado: '+nome;
+  }catch(e){$('msg').textContent='Não consegui gerar o PDF agora. Confira a internet e tente de novo.'}
+  finally{b.disabled=false}
+}
+$('pdf').addEventListener('click',gerarPdf);
 links();calc();
 }
 </script>
