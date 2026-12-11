@@ -120,7 +120,7 @@ button.alt[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 <button type="button" id="copy" class="ghost">Copiar texto para o WhatsApp</button>
 <p id="msg"></p>
 </section>
-<p class="note">Valores da creche conforme a Tabela de Valores Bola Laranja. Táxi: R$ 15 por trecho até 3 km e R$ 17,50 por trecho de 3 a 6 km (R$ 35 ida e volta).</p>
+<p class="note">O valor do táxi é cobrado à parte da creche. Dias do plano conforme os créditos da tabela. Táxi: R$ 15 por trecho até 3 km e R$ 17,50 por trecho de 3 a 6 km (R$ 35 ida e volta).</p>
 </main>
 <script>
 {
@@ -180,14 +180,10 @@ function calc(){
     $('tot').textContent=brl(mes);
     $('cap').textContent='por mês · '+p.nome+' · '+trTxt;
     li('No mês: '+p.dias+' dias × '+brl(porDia)+' = '+brl(mes));
-    li('Plano da creche: '+brl(p.preco));
-    li('Creche + táxi: '+brl(p.preco+mes)+' por mês');
     li('Rodagem no mês: '+kmf(km*tr*p.dias));
   }else{
     $('tot').textContent=brl(porDia);
     $('cap').textContent='por 1 dia · '+trTxt;
-    li('Diária avulsa da creche (não membro): '+brl(DIARIA));
-    li('Diária + táxi: '+brl(DIARIA+porDia));
   }
 }
 function save(){st.set('rota.dest',$('dest').value);st.set('rota.km',$('km').value);st.set('rota.modo',modo);st.set('rota.plano',String(plano));st.set('rota.trj',String(tr))}
@@ -268,10 +264,10 @@ function propostaHTML(){
     if(Q.modo==='creche'){
       hero=brl(Q.mes);heroCap='de táxi por mês · '+Q.p.nome;
       rows+=row('Dias no mês',Q.p.dias+' créditos do plano')+row('Táxi no mês',brl(Q.mes),1);
-      extra=`<div class="sum"><div><small>Plano ${esc(Q.p.nome)}</small><b>${esc(brl(Q.p.preco))}</b></div><i>+</i><div><small>Táxi Dog no mês</small><b>${esc(brl(Q.mes))}</b></div><i>=</i><div class="t"><small>Total mensal</small><b>${esc(brl(Q.p.preco+Q.mes))}</b></div></div>`;
+
     }else{
       hero=brl(Q.porDia);heroCap='de táxi · 1 dia · '+Q.trTxt;
-      extra=`<div class="sum"><div><small>Diária avulsa</small><b>${esc(brl(DIARIA))}</b></div><i>+</i><div><small>Táxi Dog</small><b>${esc(brl(Q.porDia))}</b></div><i>=</i><div class="t"><small>Total do dia</small><b>${esc(brl(DIARIA+Q.porDia))}</b></div></div>`;
+
     }
   }
   return `<div class="pg">
@@ -284,7 +280,7 @@ function propostaHTML(){
 <table>${rows}</table>
 ${extra}
 <div class="tb"><div><small>até 3 km</small><b>R$ 15</b><small>por trecho</small></div><div><small>3 a 6 km</small><b>R$ 17,50</b><small>por trecho</small></div><div><small>acima de 6 km</small><b>Consulta</b><small>valor a combinar</small></div></div>
-<p class="ob">Cada trecho é um percurso entre a Bola Laranja e o endereço do cliente. Distância calculada pela rota de carro a partir da R. Simões Pinto, 259. Entrada na creche das 7h30 às 9h30, de segunda a sexta.</p>
+<p class="ob">Cada trecho é um percurso entre a Bola Laranja e o endereço do cliente. Distância calculada pela rota de carro a partir da R. Simões Pinto, 259. O valor do Táxi Dog é cobrado à parte dos serviços de creche.</p>
 </div>
 <div class="ft"><span>R. Simões Pinto, 259 · Campo Belo · São Paulo</span><span>(11) 91750-3718</span><span>@bolalaranjapet</span></div>
 </div>`;
