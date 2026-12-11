@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de rota Bola Laranja</title>
+<meta name="claude:search" content="Calculadora de rota e preço de táxi dog que parte de uma base fixa. A pessoa digita o endereço, toca em OK, vê a distância em km, abre a rota no Google Maps ou no Waze e calcula o valor para planos de creche de 1 a 6 vezes por semana ou para um dia avulso, só ida ou ida e volta. Visual verde-petróleo e laranja, feito para celular.">
+<link rel="icon" href="logo1.svg"><meta name="theme-color" content="#007A76"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--teal:#007A76;--deep:#0E3F3D;--or:#EE903F;--bg:light-dark(#F6E9D0,#0b2524);--card:light-dark(#FBF4E6,#123634);--ink:light-dark(#0E3F3D,#F6E9D0);--soft:light-dark(#3d5f5d,#b9d3d0);--t:light-dark(#007A76,#6fd1cb);--line:light-dark(#d9cdb4,#24504d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:#F6E9D0;padding:18px 16px 24px}
+header div,main{max-width:680px;margin:0 auto}
+header img{width:112px;display:block;margin-bottom:10px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:0;font-weight:900}
+h1 em{display:block;color:var(--or);font-size:.62em;font-weight:900}
+header p{margin:8px 0 0;font-size:15px}
+main{padding:16px 16px 40px;display:grid;gap:16px}
+section{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px}
+h2{font-size:18px;margin:0 0 12px;font-weight:800;color:var(--t)}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+input{width:100%;font:600 16px Montserrat,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:light-dark(#fff,#0b2524);color:var(--ink);min-height:50px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.go{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 200px}
+a.btn,button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:14px;font:800 15px Montserrat,sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--teal);background:var(--teal);color:#fff;text-align:center}
+#ok{background:var(--or);border-color:var(--or);color:var(--deep);padding:10px 22px;font-size:17px}
+a.btn.alt,button.alt{background:transparent;color:var(--t);border-color:var(--t)}
+button.alt[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.addr{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#fff,#0b2524);border:2px dashed var(--line);font-size:15px}
+.addr b{display:block;font-size:13px;color:var(--soft);font-weight:600}
+.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+#stat{font-weight:700;color:var(--t)}
+.km{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.km span{font-weight:800;font-size:20px;padding-bottom:12px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.plans button{flex-direction:column;gap:0;line-height:1.2;padding:8px 4px}
+.plans small{font-weight:600;font-size:12px}
+.tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tab div{border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center;line-height:1.25}
+.tab div.on{border-color:var(--or);background:light-dark(#fff,#0b2524)}
+.tab b{display:block;font-size:19px;font-weight:900;color:var(--t)}
+.tab small{font-size:12px;color:var(--soft)}
+.sub{margin:16px 0 8px;font-weight:800;font-size:14px}
+.total{background:var(--or);color:var(--deep);border:0}
+.total h2{color:var(--deep)}
+.big{font-size:clamp(46px,14vw,68px);font-weight:900;line-height:1;margin:2px 0 4px;letter-spacing:-1px}
+.cap{font-weight:700;margin:0 0 12px}
+.total ul{margin:0 0 14px;padding:12px 12px 12px 30px;font-size:15px;background:#FBF4E6;border-radius:14px}
+.total button{background:var(--deep);border-color:var(--deep);color:#F6E9D0;width:100%}
+#msg{font-size:13px;margin:8px 0 0;min-height:1em;font-weight:600}
+.note{font-size:12px;color:var(--soft);margin:0}
+@media (prefers-reduced-motion:no-preference){a.btn,button{transition:transform .1s}a.btn:active,button:active{transform:scale(.97)}}
+</style></head><body>
+<header><div>
+<img src="logo1.svg" alt="Bola Laranja">
+<h1>Táxi Dog<em>calculadora de rota</em></h1>
+<p>Saída da base: R. Simões Pinto, 259 · Campo Belo · São Paulo</p>
+</div></header>
+<main>
+<section>
+<h2>1. Endereço do cliente</h2>
+<form id="f">
+<label for="dest">Rua, número e bairro</label>
+<div class="go"><input id="dest" autocomplete="street-address" placeholder="Ex.: R. Vieira de Morais, 1000"><button id="ok" type="submit">OK</button></div>
+</form>
+<div class="addr" id="addr" hidden><b>Endereço usado na rota</b><span id="full"></span></div>
+<p class="hint" id="stat" hidden></p>
+<div class="row" style="margin-top:12px">
+<a class="btn" id="gm" aria-disabled="true" target="_blank" rel="noopener">Ver rota e km no Google Maps</a>
+<a class="btn alt" id="wz" aria-disabled="true" target="_blank" rel="noopener">Navegar no Waze</a>
+</div>
+</section>
+
+<section>
+<h2>2. Distância da base até o cliente</h2>
+<div class="km">
+<div><label for="km">Distância de carro</label><input id="km" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Ex.: 2,8"></div>
+<span>km</span>
+</div>
+<div class="tab" id="tab">
+<div data-t="0"><small>até 3 km</small><b>R$ 15</b><small>por trecho (R$ 30 ida e volta)</small></div>
+<div data-t="1"><small>3 a 6 km</small><b>R$ 17,50</b><small>por trecho (R$ 35 ida e volta)</small></div>
+<div data-t="2"><small>acima de 6 km</small><b>Consulta</b><small>a combinar</small></div>
+</div>
+</section>
+
+<section>
+<h2>3. Tipo de uso</h2>
+<div class="seg" id="modo">
+<button type="button" class="alt" data-m="creche">Creche (plano mensal)</button>
+<button type="button" class="alt" data-m="avulso">Avulso (1 dia)</button>
+</div>
+<div id="planBox">
+<div class="plans" id="plans"></div>
+<p class="hint">Cada crédito é um dia de creche com táxi. Mês de 4 semanas, como na tabela.</p>
+</div>
+<p class="sub">Trajeto por dia</p>
+<div class="seg" id="traj">
+<button type="button" class="alt" data-tr="2">Ida e volta (2 trechos)</button>
+<button type="button" class="alt" data-tr="1">Só ida (1 trecho)</button>
+</div>
+</section>
+
+<section class="total" aria-live="polite">
+<h2>Valor do táxi</h2>
+<div class="big" id="tot">R$ 0</div>
+<p class="cap" id="cap">Digite o endereço e a distância.</p>
+<ul id="det" hidden></ul>
+<button type="button" id="copy">Copiar orçamento para o WhatsApp</button>
+<p id="msg"></p>
+</section>
+<p class="note">Valores da creche conforme a Tabela de Valores Bola Laranja. Táxi: R$ 15 por trecho até 3 km e R$ 17,50 por trecho de 3 a 6 km (R$ 35 ida e volta).</p>
+</main>
+<script>
+{
+const BASE='Rua Simões Pinto, 259, Campo Belo, São Paulo - SP';
+const PLANS=[
+ {n:1,nome:'1x por semana',dias:4,preco:340},
+ {n:2,nome:'2x por semana',dias:8,preco:590},
+ {n:3,nome:'3x por semana',dias:12,preco:770},
+ {n:4,nome:'4x por semana',dias:16,preco:900},
+ {n:5,nome:'5x por semana',dias:20,preco:1040},
+ {n:6,nome:'Ilimitado (6x, seg a sáb)',dias:24,preco:1250}
+];
+const DIARIA=105;
+const $=id=>document.getElementById(id);
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:v%1?2:0});
+const kmf=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1})+' km';
+const st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let modo=st.get('rota.modo')||'creche', plano=+(st.get('rota.plano')||3), tr=+(st.get('rota.trj')||2);
+
+$('plans').innerHTML=PLANS.map(p=>`<button type="button" class="alt" data-p="${p.n}">${p.n===6?'Ilimitado':p.n+'x'}<small>${p.dias} créditos</small></button>`).join('');
+
+function fullAddr(){
+  const d=$('dest').value.trim();
+  if(!d)return '';
+  return /s[ãa]o paulo|\bsp\b/i.test(d)?d:d+', São Paulo - SP';
+}
+function links(){
+  const a=fullAddr(),on=!!a;
+  $('addr').hidden=!on;$('full').textContent=a;
+  for(const id of ['gm','wz'])$(id).setAttribute('aria-disabled',String(!on));
+  if(on){
+    $('gm').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(BASE)+'&destination='+encodeURIComponent(a);
+    $('wz').href='https://waze.com/ul?q='+encodeURIComponent(a)+'&navigate=yes';
+  }else{$('gm').removeAttribute('href');$('wz').removeAttribute('href')}
+}
+function status(t){$('stat').hidden=!t;$('stat').textContent=t||''}
+function faixa(km){if(!(km>0))return -1;if(km<=3)return 0;if(km<=6)return 1;return 2}
+function pressed(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]==String(val))))}
+function calc(){
+  pressed('#modo button','m',modo);pressed('#plans button','p',plano);pressed('#traj button','tr',tr);
+  $('planBox').hidden=modo!=='creche';
+  const km=parseFloat(String($('km').value).replace(',','.'));
+  const f=faixa(km);
+  document.querySelectorAll('#tab div').forEach(d=>d.classList.toggle('on',+d.dataset.t===f));
+  const det=$('det');det.replaceChildren();
+  const li=t=>{const e=document.createElement('li');e.textContent=t;det.append(e)};
+  det.hidden=f<0;
+  if(f<0){$('tot').textContent='R$ 0';$('cap').textContent='Digite o endereço e a distância.';return}
+  if(f===2){$('tot').textContent='Sob consulta';$('cap').textContent=kmf(km)+' passa da faixa de 6 km';li('Combine o valor do trecho com o cliente.');return}
+  const preco=f===0?15:17.5, porDia=preco*tr, trTxt=tr===2?'ida e volta':'só ida';
+  li('Distância: '+kmf(km)+' (faixa '+(f===0?'até 3 km':'de 3 a 6 km')+')');
+  li('Por dia: '+tr+' × '+brl(preco)+' = '+brl(porDia)+' ('+trTxt+')');
+  if(modo==='creche'){
+    const p=PLANS.find(x=>x.n===plano), mes=porDia*p.dias;
+    $('tot').textContent=brl(mes);
+    $('cap').textContent='por mês · '+p.nome+' · '+trTxt;
+    li('No mês: '+p.dias+' dias × '+brl(porDia)+' = '+brl(mes));
+    li('Plano da creche: '+brl(p.preco));
+    li('Creche + táxi: '+brl(p.preco+mes)+' por mês');
+    li('Rodagem no mês: '+kmf(km*tr*p.dias));
+  }else{
+    $('tot').textContent=brl(porDia);
+    $('cap').textContent='por 1 dia · '+trTxt;
+    li('Diária avulsa da creche (não membro): '+brl(DIARIA));
+    li('Diária + táxi: '+brl(DIARIA+porDia));
+  }
+}
+function save(){st.set('rota.dest',$('dest').value);st.set('rota.km',$('km').value);st.set('rota.modo',modo);st.set('rota.plano',String(plano));st.set('rota.trj',String(tr))}
+
+const BASEPT={longitude:-46.659362,latitude:-23.638683};
+const TOKEN='pk.eyJ1IjoiZmF1c3RvY2d1ZWRlcyIsImEiOiJjbXhqNm4xbG8wazdzMzBvcjhsYmJ1em1uIn0.ylaCpGQ093MAB_VGUACzvQ';
+const ll=p=>p.longitude+','+p.latitude;
+async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function rota(a,b){
+  const d=await getJ('https://api.mapbox.com/directions/v5/mapbox/driving/'+ll(a)+';'+ll(b)+'?overview=false&access_token='+TOKEN);
+  const rt=d&&d.routes&&d.routes[0];
+  return rt&&rt.distance>0?rt.distance/1000:null;
+}
+async function autoKm(addr){
+  if(!navigator.onLine)return {erro:'Sem internet agora.'};
+  try{
+    const g=await getJ('https://api.mapbox.com/search/geocode/v6/forward?q='+encodeURIComponent(addr.slice(0,200))+'&country=br&language=pt&limit=1&proximity='+ll(BASEPT)+'&access_token='+TOKEN);
+    const f=g&&g.features&&g.features[0];
+    if(!f)return {erro:'Não encontrei esse endereço. Confira rua, número e bairro.'};
+    const c=f.properties&&f.properties.coordinates||{};
+    const pt={longitude:c.longitude??f.geometry.coordinates[0],latitude:c.latitude??f.geometry.coordinates[1]};
+    const ida=await rota(BASEPT,pt);
+    let volta=null;try{volta=await rota(pt,BASEPT)}catch(e){}
+    if(!ida)return {erro:'Não consegui traçar a rota até esse endereço.'};
+    const p=f.properties||{},loc=p.context&&p.context.locality&&p.context.locality.name;
+    return {km:ida,volta,endereco:(p.full_address||p.name||addr)+(loc&&!(p.full_address||'').includes(loc)?' · '+loc:''),pt};
+  }catch(e){return {erro:'Não deu para buscar a distância agora.'}}
+}
+async function ok(){
+  links();
+  const a=fullAddr();if(!a){$('dest').focus();return}
+  status('Buscando a distância…');
+  let r=null;
+  try{r=await autoKm(a)}catch(e){r=null}
+  if(r&&r.km>0){
+    $('km').value=(Math.round(r.km*10)/10).toString();
+    $('full').textContent=r.endereco;
+    $('wz').href='https://waze.com/ul?ll='+r.pt.latitude+','+r.pt.longitude+'&navigate=yes';
+    status('Ida: '+kmf(r.km)+(r.volta?' · volta: '+kmf(r.volta):'')+' de carro (Mapbox). Confira se o endereço acima está certo.');
+  }else{
+    status(((r&&r.erro)||'')+' Se preferir, veja os km no Google Maps e digite abaixo.');
+    $('km').focus();
+  }
+  calc();save();
+}
+
+$('dest').value=st.get('rota.dest')||'';
+$('km').value=st.get('rota.km')||'';
+$('f').addEventListener('submit',e=>{e.preventDefault();ok()});
+$('dest').addEventListener('input',()=>{links();status('');save()});
+$('km').addEventListener('input',()=>{calc();save()});
+$('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(b){modo=b.dataset.m;calc();save()}});
+$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(b){plano=+b.dataset.p;calc();save()}});
+$('traj').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tr=+b.dataset.tr;calc();save()}});
+$('copy').addEventListener('click',async()=>{
+  const a=$('full').textContent;
+  const t=['Táxi Dog Bola Laranja',a?'Endereço: '+a:'','Valor do táxi: '+$('tot').textContent+' '+$('cap').textContent,...[...$('det').children].map(l=>'• '+l.textContent)].filter(Boolean).join('\n');
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='Orçamento copiado. É só colar no WhatsApp.'}
+  catch(e){$('msg').textContent='Não deu para copiar aqui. Selecione o texto e copie à mão.'}
+});
+links();calc();
+}
+</script>
+</body></html>
